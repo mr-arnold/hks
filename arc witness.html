@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARC Raiders: Hatch Key Simulator</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap');
+
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background-color: #05050a;
+            color: #f5faf8;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- TIMER HUD --- */
+        .timer-hud {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 100;
+        }
+
+        .timer-label {
+            font-size: 0.7rem;
+            letter-spacing: 3px;
+            color: #ff1a1a;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .timer-digits {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #f5faf8;
+            letter-spacing: 2px;
+        }
+
+        /* --- WHITEOUT --- */
+        #whiteout {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.1s ease-in;
+        }
+
+        .flash-active {
+            opacity: 1 !important;
+        }
+
+        /* --- TOP RIGHT CONTROLS --- */
+        .controls-top-right {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            z-index: 100;
+        }
+
+        .control-btn {
+            padding: 10px 20px;
+            background: transparent;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.3s;
+            border: 1px solid rgba(104, 187, 227, 0.5);
+            color: rgba(104, 187, 227, 0.8);
+        }
+
+        .control-btn:hover {
+            background: rgba(104, 187, 227, 0.1);
+            color: #68bbe3;
+            border-color: #68bbe3;
+        }
+
+        /* --- BACKGROUND ART --- */
+        .arc-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .line-container {
+            position: absolute;
+            top: -45%;
+            left: 15%;
+            transform: rotate(-25deg);
+            display: flex;
+            gap: 25px;
+        }
+
+        .blue-wrapper {
+            width: 32px;
+            height: 200vh;
+            position: relative;
+            overflow: visible;
+        }
+
+        .blue-svg {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 700px;
+            height: 1600px;
+            filter: drop-shadow(0 0 20px rgba(0, 224, 255, 0.7));
+        }
+
+        .straight-line {
+            width: 32px;
+            height: 250vh;
+            box-shadow: 6px 0 15px rgba(0, 0, 0, 0.6);
+        }
+
+        .green {
+            background-color: #00ff66;
+        }
+
+        .yellow {
+            background-color: #ffcd00;
+        }
+
+        .red {
+            background-color: #ff1a1a;
+        }
+
+        /* --- UI CONTAINER --- */
+        .container {
+            position: relative;
+            z-index: 10;
+            width: 90%;
+            max-width: 750px;
+            padding: 60px;
+            background: rgba(8, 8, 14, 0.95);
+            border: 2px solid rgba(104, 187, 227, 0.3);
+            text-align: center;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 0 100px rgba(0, 0, 0, 1);
+        }
+
+        h1 {
+            color: #e1a730;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            margin-bottom: 40px;
+            font-size: 2.5rem;
+        }
+
+        p {
+            font-size: 1.4rem;
+            line-height: 1.8;
+            margin-bottom: 40px;
+        }
+
+        .times-up-title {
+            color: #ff1a1a !important;
+        }
+
+        button.main-btn {
+            margin: 15px;
+            padding: 20px 40px;
+            border: 3px solid #68bbe3;
+            background: transparent;
+            color: #68bbe3;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        button.main-btn:hover {
+            background: #68bbe3;
+            color: #05050a;
+            box-shadow: 0 0 30px #68bbe3;
+        }
+
+        .grab-key-btn {
+            border-color: #e1a730 !important;
+            color: #e1a730 !important;
+        }
+
+        .grab-key-btn:hover {
+            background: #e1a730 !important;
+            color: #05050a !important;
+            box-shadow: 0 0 30px #e1a730 !important;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .text-highlight {
+            color: #e1a730;
+            font-weight: bold;
+        }
+
+        .resources a {
+            display: block;
+            text-decoration: none;
+            background: #e1a730;
+            color: #05050a;
+            padding: 20px;
+            margin: 15px 0;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="whiteout"></div>
+
+    <div class="timer-hud">
+        <div class="timer-label">Extraction Window Closing</div>
+        <div class="timer-digits" id="countdown">30:00</div>
+    </div>
+
+    <div class="controls-top-right">
+        <button class="control-btn" onclick="restartSim()">⟳ Restart</button>
+    </div>
+
+    <div class="arc-bg">
+        <div class="line-container">
+            <div class="blue-wrapper">
+                <svg class="blue-svg" viewBox="0 0 700 1600" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M684 0V1000C684 1300 450 1500 0 1500" stroke="#00e0ff" stroke-width="32" />
+                </svg>
+            </div>
+            <div class="straight-line green"></div>
+            <div class="straight-line yellow"></div>
+            <div class="straight-line red"></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="step1">
+            <h1>Hatch Key Simulator</h1>
+            <p>IRL, are you ready for the <span class="text-highlight">final extraction</span>? You don't know when your
+                timer will hit zero. <br><br>Will you be ready?</p>
+            <button class="main-btn" onclick="nextStep('step2a')">I'll make it on my own</button>
+            <button class="main-btn" onclick="nextStep('step2b')">I'm not sure</button>
+        </div>
+
+        <div id="step2a" class="hidden">
+            <h1>Hatch Key Simulator</h1>
+            <p>In life, "making it" requires <span class="text-highlight">Perfection</span>. If you've ever failed, the
+                hatch is locked. There are no respawns once the timer hits zero. Still think you're ready?</p>
+            <button class="main-btn" onclick="nextStep('step3')">Explain the Hatch Key</button>
+        </div>
+
+        <div id="step2b" class="hidden">
+            <h1>Hatch Key Simulator</h1>
+            <p>Honesty is the only way to survive. We are all pinned down by sin and cannot extract on our own merit. We
+                need a <span class="text-highlight">bypass</span> provided by someone else.</p>
+            <button class="main-btn" onclick="nextStep('step3')">How do I get it?</button>
+        </div>
+
+        <div id="step3" class="hidden">
+            <h1>Hatch Key Simulator</h1>
+            <p>Jesus Christ saw we were stuck. He took the "wipe" for us on the Cross and rose again to provide the only
+                <span class="text-highlight">Hatch Key</span>. It's a gift of grace, not a reward for gear or skill.</p>
+            <p style="font-size: 1.1rem; border-top: 1px solid rgba(104,187,227,0.3); padding-top: 20px;">
+                To accept it, you must <span class="text-highlight">Repent</span> (turn from your sins and your own
+                self-rule) and <span class="text-highlight">Believe</span> (trust entirely that Jesus' death paid your
+                entry fee). It’s not about working harder—it’s about surrendering to the One who already won.
+            </p>
+            <button class="main-btn" onclick="nextStep('step4')">Next</button>
+        </div>
+
+        <div id="step4" class="hidden">
+            <h1>Hatch Key Simulator</h1>
+            <p>The timer is ticking. Will you stop trying to "solo" your salvation and trust in Jesus today?</p>
+            <button class="main-btn" onclick="nextStep('accept')">Accept the Key ✅</button>
+            <button class="main-btn" onclick="nextStep('decline')">Try to extract solo ❌</button>
+        </div>
+
+        <div id="accept" class="hidden">
+            <h1>Extraction Guaranteed</h1>
+            <p>Your debt is paid and your seat is secured. This is where your real mission begins. Get into the Word to
+                know the One who saved you.</p>
+            <div class="resources">
+                <a href="https://app.biblearc.com/" target="_blank">Read the Bible (BibleArc)</a>
+                <a href="https://www.gotquestions.org/way-of-salvation.html" target="_blank">The Way of Salvation</a>
+            </div>
+        </div>
+
+        <div id="decline" class="hidden">
+            <h1>Mission Critical</h1>
+            <p>The timer is still counting down. When you finally realize you can't make it alone, it may be too late.
+                Don't wait until the hatch is locked forever.</p>
+            <div class="resources">
+                <a href="https://www.gotquestions.org/way-of-salvation.html" target="_blank">Understand the Stakes</a>
+            </div>
+        </div>
+
+        <div id="times-up" class="hidden">
+            <h1 class="times-up-title">TIMES UP</h1>
+            <p>The extraction window has closed. In <span class="text-highlight">ARC Raiders</span>, you'd lose your
+                gear. In life, you lose your soul. <br><br>The timer has reset for the simulation, but it won't reset
+                IRL.</p>
+            <button class="main-btn" onclick="restartSim()">Try Again</button>
+            <button class="main-btn grab-key-btn" onclick="nextStep('accept')">Grab the Key</button>
+        </div>
+    </div>
+
+    <script>
+        function nextStep(stepId) {
+            const steps = document.querySelectorAll('.container > div');
+            steps.forEach(s => s.classList.add('hidden'));
+            document.getElementById(stepId).classList.remove('hidden');
+        }
+
+        function restartSim() { nextStep('step1'); }
+
+        function updateTimer() {
+            const now = new Date();
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+            let remMin = 29 - (minutes % 30);
+            let remSec = 59 - seconds;
+            if (remMin === 0 && remSec === 0) { triggerWhiteout(); }
+            document.getElementById('countdown').innerText = `${String(remMin).padStart(2, '0')}:${String(remSec).padStart(2, '0')}`;
+        }
+
+        function triggerWhiteout() {
+            const flash = document.getElementById('whiteout');
+            flash.classList.add('flash-active');
+            setTimeout(() => {
+                nextStep('times-up');
+                setTimeout(() => { flash.classList.remove('flash-active'); }, 500);
+            }, 200);
+        }
+
+        setInterval(updateTimer, 1000);
+        updateTimer();
+    </script>
+
+</body>
+
+</html>
